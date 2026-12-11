@@ -17,6 +17,29 @@ jobs:
             unzip -o ROYAL_KING_KEYBOARD_source_project.zip
           fi
 
+      - name: Fix Java target and keyboard height
+        run: |
+          if ! grep -q "JVM_17" app/build.gradle.kts; then
+          cat >> app/build.gradle.kts <<'KTS'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          kotlin {
+              compilerOptions {
+                  jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+              }
+          }
+          KTS
+          fi
+          F=app/src/main/java/com/royalking/keyboard/RoyalKeyboardService.kt
+          if ! grep -q "onMeasure" "$F"; then
+            sed -i '/override fun onDraw/i\        override fun onMeasure(w: Int, h: Int) { setMeasuredDimension(View.MeasureSpec.getSize(w), (300 * resources.displayMetrics.density).toInt()) }' "$F"
+          fi
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
